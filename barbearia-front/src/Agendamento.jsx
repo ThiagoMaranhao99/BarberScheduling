@@ -3,6 +3,9 @@ import Calendar from "react-calendar";
 import "react-calendar/dist/Calendar.css";
 import "./calendar.css";
 
+
+const API_URL = import.meta.env.VITE_API_URL; 
+
 const servicos = [
   { id: 1, nome: "Corte", preco: 30 },
   { id: 2, nome: "Barba", preco: 20 },
@@ -11,7 +14,7 @@ const servicos = [
 
 const horarios = ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
 
-export default function Agendamento() {  
+export default function Agendamento() {
   const [nomeCliente, setNomeCliente] = useState("");
   const [data, setData] = useState(null);
   const [horarioSelecionado, setHorarioSelecionado] = useState(null);
@@ -20,12 +23,20 @@ export default function Agendamento() {
   const [observacao, setObservacao] = useState("");
 
   const buscarHorariosOcupados = async (dataSelecionada) => {
+    if (!API_URL) {
+      console.error("Erro!");
+      return;
+    }
+
     const dataFormatada = dataSelecionada.toISOString().split("T")[0];
 
     try {
       const resposta = await fetch(
-        `http://localhost:8080/agendamentos/ocupados?data=${dataFormatada}`
+        `${API_URL}/agendamentos/ocupados?data=${dataFormatada}`
       );
+
+      if (!resposta.ok) throw new Error("Erro ao carregar horários");
+
       const dados = await resposta.json();
 
       const ocupados = dados.map((ag) =>
@@ -44,6 +55,16 @@ export default function Agendamento() {
       return;
     }
 
+    if (!data || !horarioSelecionado) {
+      alert("Selecione uma data e horário.");
+      return;
+    }
+
+    if (!API_URL) {
+      alert("Erro interno: API não configurada.");
+      return;
+    }
+
     const dataFormatada = `${data
       .toISOString()
       .split("T")[0]}T${horarioSelecionado}:00`;
@@ -56,7 +77,7 @@ export default function Agendamento() {
     };
 
     try {
-      const resposta = await fetch("http://localhost:8080/agendamentos", {
+      const resposta = await fetch(`${API_URL}/agendamentos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -73,6 +94,7 @@ export default function Agendamento() {
       setData(null);
       setHorarioSelecionado(null);
       setServicoSelecionado(null);
+      setObservacao("");
     } catch (error) {
       console.error(error);
       alert("Erro ao conectar com o servidor!");
@@ -137,41 +159,38 @@ export default function Agendamento() {
           )}
 
           {horarioSelecionado && (
-  <div>
-    <h2 className="text-xl font-semibold text-blue-600 mb-3">
-      Escolha o Serviço
-    </h2>
+            <div>
+              <h2 className="text-xl font-semibold text-blue-600 mb-3">
+                Escolha o Serviço
+              </h2>
 
-    <div className="flex flex-col gap-3">
-      {servicos.map((s) => (
-        <button
-          key={s.id}
-          onClick={() => setServicoSelecionado(s)}
-          className={`p-3 rounded-xl border transition font-medium
-            ${
-              servicoSelecionado?.id === s.id
-                ? "bg-blue-600 text-white border-blue-700"
-                : "bg-white border-gray-300 hover:bg-blue-200"
-            }`}
-        >
-          {s.nome} — R$ {s.preco}
-        </button>
-      ))}
-    </div>
+              <div className="flex flex-col gap-3">
+                {servicos.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => setServicoSelecionado(s)}
+                    className={`p-3 rounded-xl border transition font-medium
+                      ${
+                        servicoSelecionado?.id === s.id
+                          ? "bg-blue-600 text-white border-blue-700"
+                          : "bg-white border-gray-300 hover:bg-blue-200"
+                      }`}
+                  >
+                    {s.nome} — R$ {s.preco}
+                  </button>
+                ))}
+              </div>
 
-    
-    {servicoSelecionado && (
-      <textarea
-        placeholder="Observação (opcional)"
-        className="border border-gray-300 p-3 rounded-xl w-80 mb-6 mt-4 text-center"
-        value={observacao}
-        onChange={(e) => setObservacao(e.target.value)}
-      />
-    )}
-  </div>
-)}
-         
-
+              {servicoSelecionado && (
+                <textarea
+                  placeholder="Observação (opcional)"
+                  className="border border-gray-300 p-3 rounded-xl w-80 mb-6 mt-4 text-center"
+                  value={observacao}
+                  onChange={(e) => setObservacao(e.target.value)}
+                />
+              )}
+            </div>
+          )}
 
           {servicoSelecionado && (
             <button

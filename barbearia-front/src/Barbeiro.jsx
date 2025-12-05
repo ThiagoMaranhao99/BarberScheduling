@@ -1,34 +1,50 @@
 import { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 export default function Barbeiro() {
   const [agendamentos, setAgendamentos] = useState([]);
   const [dataFiltro, setDataFiltro] = useState("");
 
-  // Buscar TODOS agendamentos
+ 
   const carregarAgendamentos = async () => {
-    const resposta = await fetch("http://localhost:8080/agendamentos");
-    const dados = await resposta.json();
-    setAgendamentos(dados);
+    try {
+      const resposta = await fetch(`${API_URL}/agendamentos`);
+      if (!resposta.ok) throw new Error("Erro ao carregar agendamentos");
+
+      const dados = await resposta.json();
+      setAgendamentos(dados);
+    } catch (error) {
+      console.error("Erro ao carregar agendamentos:", error);
+    }
   };
 
-  // Buscar por data
+  
   const filtrarPorData = async () => {
     if (!dataFiltro) return carregarAgendamentos();
 
-    const resposta = await fetch(
-      `http://localhost:8080/agendamentos/ocupados?data=${dataFiltro}`
-    );
-    const dados = await resposta.json();
-    setAgendamentos(dados);
+    try {
+      const resposta = await fetch(
+        `${API_URL}/agendamentos/ocupados?data=${dataFiltro}`
+      );
+      if (!resposta.ok) throw new Error("Erro ao filtrar");
+
+      const dados = await resposta.json();
+      setAgendamentos(dados);
+    } catch (error) {
+      console.error("Erro ao filtrar agendamentos:", error);
+    }
   };
 
-  // ⛔ CANCELAR AGENDAMENTO
+  
   const cancelarAgendamento = async (id) => {
-    const confirmar = window.confirm("Deseja realmente cancelar este agendamento?");
+    const confirmar = window.confirm(
+      "Deseja realmente cancelar este agendamento?"
+    );
     if (!confirmar) return;
 
     try {
-      const resposta = await fetch(`http://localhost:8080/agendamentos/${id}`, {
+      const resposta = await fetch(`${API_URL}/agendamentos/${id}`, {
         method: "DELETE",
       });
 
@@ -39,10 +55,9 @@ export default function Barbeiro() {
 
       alert("Agendamento cancelado!");
 
-      // Atualiza lista após cancelar
+      
       if (dataFiltro) filtrarPorData();
       else carregarAgendamentos();
-
     } catch (error) {
       console.error(error);
       alert("Erro ao conectar com o servidor!");
@@ -59,7 +74,7 @@ export default function Barbeiro() {
         Painel do Barbeiro
       </h1>
 
-      {/* FILTRO POR DATA */}
+   
       <div className="flex justify-center mb-6 gap-3">
         <input
           type="date"
@@ -75,10 +90,11 @@ export default function Barbeiro() {
         </button>
       </div>
 
-     
       <div className="max-w-3xl mx-auto bg-white p-6 rounded shadow">
         {agendamentos.length === 0 && (
-          <p className="text-center text-gray-500">Nenhum agendamento encontrado</p>
+          <p className="text-center text-gray-500">
+            Nenhum agendamento encontrado
+          </p>
         )}
 
         {agendamentos.map((ag) => (
@@ -87,25 +103,32 @@ export default function Barbeiro() {
             className="border p-4 rounded mb-4 flex justify-between items-center text-black"
           >
             <div>
-              <p><strong>Cliente:</strong> {ag.nomeCliente}</p>
-              <p><strong>Serviço:</strong> {ag.servico}</p>
-              <p><strong>Data:</strong> {ag.dataHora.split("T")[0]}</p>
-              <p><strong>Hora:</strong> {ag.dataHora.split("T")[1].substring(0, 5)}</p>
-              <p><strong>Obrservação: </strong>{ag.observacao}</p>
+              <p>
+                <strong>Cliente:</strong> {ag.nomeCliente}
+              </p>
+              <p>
+                <strong>Serviço:</strong> {ag.servico}
+              </p>
+              <p>
+                <strong>Data:</strong> {ag.dataHora.split("T")[0]}
+              </p>
+              <p>
+                <strong>Hora:</strong> {ag.dataHora.split("T")[1].substring(0, 5)}
+              </p>
+              <p>
+                <strong>Observação:</strong> {ag.observacao || "Nenhuma"}
+              </p>
             </div>
 
             <div className="flex flex-col items-end gap-2">
               <span
                 className={`px-3 py-1 rounded text-white ${
-                  ag.status === "AGENDADO"
-                    ? "bg-green-600"
-                    : "bg-red-500"
+                  ag.status === "AGENDADO" ? "bg-green-600" : "bg-red-500"
                 }`}
               >
                 {ag.status}
               </span>
 
-              
               {ag.status === "AGENDADO" && (
                 <button
                   onClick={() => cancelarAgendamento(ag.id)}
